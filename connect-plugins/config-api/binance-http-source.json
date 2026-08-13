@@ -1,0 +1,20 @@
+{
+  "name": "binance-http-source",
+  "config": {
+    "connector.class": "io.confluent.connect.http.HttpSourceConnector",
+    "url": "https://api.binance.com/api/v3/ticker/price",
+    "http.method": "GET",
+    "request.interval.ms": "20000",
+    "batch.max.size": "10",
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false",
+    "topic.name.pattern": "binance-topic",
+    "confluent.topic.bootstrap.servers": "kafka-1:9092,kafka-2:9093,kafka-3:9094",
+    "http.offset.mode": "SIMPLE_INCREMENTING",
+    "http.initial.offset": 0,
+    "http.error.policy": "RETRY",
+    "http.retries": "5",
+    "http.retry.delay": "5000"
+  }
+}

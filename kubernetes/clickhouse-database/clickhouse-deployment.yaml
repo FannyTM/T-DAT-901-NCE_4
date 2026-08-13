@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: PersistentVolumeClaim 
+metadata:
+  name: clickhouse-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: clickhouse
+  namespace: default
+spec:
+  serviceName: "clickhouse"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: clickhouse
+  template:
+    metadata:
+      labels:
+        app: clickhouse
+    spec:
+      nodeSelector:
+        environment: master
+      containers:
+      - name: clickhouse
+        image: clickhouse/clickhouse-server:24.3.12.75-alpine
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 9000
+        - containerPort: 8123
+        env:
+        - name: CLICKHOUSE_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-clickhouse-secrets
+              key: CLICKHOUSE_USER
+        - name: CLICKHOUSE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-clickhouse-secrets
+              key: CLICKHOUSE_PASSWORD
+        - name: CLICKHOUSE_DATABASE
+          valueFrom:
+            secretKeyRef:
+              name: db-clickhouse-secrets
+              key: CLICKHOUSE_DATABASE
+        volumeMounts:
+        - name: clickhouse-storage
+          mountPath: /var/lib/clickhouse
+        - name: clickhouse-users-config
+          mountPath: /etc/clickhouse-template
+        - name: clickhouse-users
+          mountPath: /docker-entrypoint-initdb.d
+        resources:
+          requests:
+            cpu: 0.5
+            memory: 1Gi
+          limits:
+            cpu: 1
+            memory: 2Gi
+      volumes:
+      - name: clickhouse-storage
+        persistentVolumeClaim:
+          claimName: clickhouse-pvc
+      - name: clickhouse-users-config
+        configMap:
+          name: clickhouse-users-config
+      - name: clickhouse-users
+        emptyDir: {}
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: clickhouse
+  namespace: default
+spec:
+  ports:
+  - name: clickhouse-tcp
+    port: 9000
+    targetPort: 9000
+  - name: clickhouse-http
+    port: 8123
+    targetPort: 8123
+  type: ClusterIP
+  selector:
+    app: clickhouse

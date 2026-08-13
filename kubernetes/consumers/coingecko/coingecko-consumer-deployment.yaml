@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: coingecko-consumer
+  labels:
+    app: coingecko-consumer
+spec:
+  serviceName: "coingecko-consumer"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: coingecko-consumer
+  template:
+    metadata:
+      labels:
+        app: coingecko-consumer
+    spec:
+      nodeSelector:
+        environment: agent
+      containers:
+        - name: coingecko-consumer
+          image: coingecko-consumer:latest
+          imagePullPolicy: Never
+          env:
+          - name: KAFKA_BROKER_1_NAMESPACE
+            valueFrom:
+              secretKeyRef:
+                name: kafka-brokers-secrets
+                key: KAFKA_BROKER_1_NAMESPACE
+          - name: KAFKA_BROKER_2_NAMESPACE
+            valueFrom:
+              secretKeyRef:
+                name: kafka-brokers-secrets
+                key: KAFKA_BROKER_2_NAMESPACE
+          - name: KAFKA_BROKER_3_NAMESPACE
+            valueFrom:
+              secretKeyRef:
+                name: kafka-brokers-secrets
+                key: KAFKA_BROKER_3_NAMESPACE
+          - name: CLICKHOUSE_DSN
+            valueFrom:
+              secretKeyRef:
+                name: db-clickhouse-secrets
+                key: CLICKHOUSE_DSN
+          - name: KAFKA_TOPIC
+            value: "coingecko-topic"
+          - name: CONSUMER_GROUP
+            value: "coingecko-consumer-group"

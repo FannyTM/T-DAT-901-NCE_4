@@ -1,0 +1,96 @@
+# - name: Configure UFW rules for Kubernetes and services
+#   become: true
+#   community.general.ufw:
+#     rule: allow
+#     port: "{{ item.port }}"
+#     proto: "{{ item.proto }}"
+#   with_items:
+#     - { port: '6443', proto: 'tcp' }    # Kubernetes API server
+#     - { port: '2379:2380', proto: 'tcp' }    # Kubernetes API server prerequisites
+#     # - { port: '8472', proto: 'udp' }    # Flannel VXLAN
+#     # - { port: '10250', proto: 'tcp' }   # Kubelet API
+#     - { port: '30000:32767', proto: 'tcp' } # NodePort range
+#     # - { port: '80', proto: 'tcp' }      # HTTP services
+#     # - { port: '443', proto: 'tcp' }     # HTTPS services
+#     - { port: '5173', proto: 'tcp' }    # Front-End Service
+#     # - { port: '9000', proto: 'tcp' }    # Clickhouse Service
+#     # - { port: '8123', proto: 'tcp' }    # Clickhouse Service
+#     - { port: '9091', proto: 'tcp' }    #
+#     - { port: '9092', proto: 'tcp' }    #
+#     - { port: '9093', proto: 'tcp' }  
+#     - { port: '8000', proto: 'tcp' }
+#     - { port: '8083', proto: 'tcp' }    # Kafka connect
+
+# - name: Reload UFW configuration
+#   become: true
+#   community.general.ufw:
+#     state: reloaded
+
+- name: Créer le répertoire kubeconfig
+  file:
+    path: $HOME/.kube
+    state: directory
+    mode: '0755'
+
+- name: Copier kubeconfig sur l'agent
+  ansible.builtin.shell:
+    cmd: |
+      cp /vagrant/k3s.yaml $HOME/.kube
+  register: k3s_install_result
+  changed_when: k3s_install_result.rc == 0
+
+- name: Install K3S Agent
+  ansible.builtin.shell:
+    cmd: |
+      curl -sfL https://get.k3s.io | K3S_KUBECONFIG_MODE="644" KUBECONFIG=$HOME/.kube/k3s.yaml INSTALL_K3S_VERSION=v1.26.7+k3s1 INSTALL_K3S_EXEC="agent --server https://192.168.56.110:6443 --node-ip 192.168.56.111 --node-external-ip 192.168.56.111" K3S_TOKEN=$(cat /vagrant/node-token) K3S_NODE_NAME=agent sh -
+  register: k3s_install_result
+  changed_when: k3s_install_result.rc == 0
+
+- name: Import image tarball into containerd
+  become: true
+  ansible.builtin.command:
+    cmd: k3s ctr images import "/vagrant/{{ item.image_tag }}.tar"
+  with_items:
+    - { image_tag: "cp-kafka" }
+    - { image_tag: "cp-kafka-connect" }
+    - { image_tag: "clickhouse-server" }
+    - { image_tag: "cp-zookeeper" }
+
+
+- name: Import image tarball into containerd
+  become: true
+  ansible.builtin.command:
+    cmd: k3s ctr images import "/vagrant/{{ item.image_tag | replace(':', '-') }}.tar"
+  with_items:
+    - { image_tag: "backend:latest" }
+    - { image_tag: "front:latest" }
+    - { image_tag: "scraper:latest" }
+    - { image_tag: "binance-consumer:latest" }
+    - { image_tag: "coingecko-consumer:latest" }
+    - { image_tag: "news-consumer:latest" }
+
+
+# - name: Remove local tarball to clean up
+#   become: true
+#   ansible.builtin.file:
+#     path: "/vagrant/{{ item.image_tag }}.tar"
+#     state: absent
+#   with_items:
+#     - { image_tag: "cp-kafka" }
+#     - { image_tag: "cp-kafka-connect" }
+#     - { image_tag: "clickhouse-server" }
+#     - { image_tag: "cp-zookeeper" }
+
+# - name: Remove local tarball to clean up
+#   become: true
+#   ansible.builtin.file:
+#     path: "/vagrant/{{ item.image_tag | replace(':', '-') }}.tar"
+#     state: absent
+#   with_items:
+#     - { image_tag: "backend:latest" }
+#     - { image_tag: "front:latest" }
+#     - { image_tag: "scraper:latest" }
+#     - { image_tag: "binance-consumer:latest" }
+#     - { image_tag: "coingecko-consumer:latest" }
+#     - { image_tag: "news-consumer:latest" }
+

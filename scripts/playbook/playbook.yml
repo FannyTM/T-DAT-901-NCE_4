@@ -1,0 +1,10 @@
+- name: Ping servers and common configuration
+  hosts: all
+  roles:
+    - { role: ../roles/ping }
+    - { role: ../roles/packages/common }
+
+- name: Configuring server
+  hosts: k3s-master
+  roles:
+    - { role: ../roles/packages/server }

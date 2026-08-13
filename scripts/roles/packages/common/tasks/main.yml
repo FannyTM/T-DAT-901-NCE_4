@@ -1,0 +1,109 @@
+---
+
+# Update package cache
+- name: Update apt package cache
+  become: true
+  ansible.builtin.apt:
+    update_cache: yes
+
+# Installing common packages
+- name: Installing common packages
+  become: true
+  ansible.builtin.apt:
+    force_apt_get: yes
+    name:
+      - curl
+      - ufw
+      - gnupg
+      - net-tools
+      - make
+      - gcc
+    state: present
+
+# Add "/usr/sbin" in the PATH
+- name: Add "/usr/sbin" in the PATH
+  ansible.builtin.lineinfile:
+    path: "~/.bashrc"
+    state: present
+    regexp: '^PATH='
+    line: 'export PATH="$PATH":/usr/sbin'
+
+# # UFW configuration
+# - name: Making default reject all
+#   become: true
+#   community.general.ufw:
+#     direction: incoming
+#     policy: reject
+
+# - name: Allowing SSH connection
+#   become: true
+#   community.general.ufw:
+#     rule: allow
+#     name: OpenSSH
+
+# - name: Activating ufw
+#   become: true
+#   community.general.ufw:
+#     state: enabled
+
+# # Update package cache
+# - name: Update apt package cache
+#   become: true
+#   ansible.builtin.apt:
+#     update_cache: yes
+
+# Install Docker
+- name: Install prerequisites for Docker
+  become: true
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+    state: present
+
+- name: Create Docker keyring directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Download Docker GPG key
+  become: true
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/debian/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: '0644'
+
+- name: Add Docker repository to sources list
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/docker.list
+    content: |
+      deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian   bookworm stable
+
+- name: Update apt package index after adding Docker repo
+  become: true
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Install Docker and related packages
+  become: true
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+    state: present
+
+- name: Add user to docker group
+  become: true
+  ansible.builtin.user:
+    name: "vagrant"
+    groups: docker
+    append: yes
+
+- name: Inform user to log out and back in for group changes to take effect
+  ansible.builtin.debug:
+    msg: "Docker installation complete. Please log out and back in to apply the group changes."

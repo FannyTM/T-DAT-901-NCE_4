@@ -1,0 +1,64 @@
+.crypto-root {
+  min-height: 10vh;
+  width: 100%;
+  flex: 85;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.crypto-select {
+  width: 100%;
+  padding-left: 5rem;
+}
+
+.crypto-select select {
+  background-color: #1d1d1d;
+  color: white;
+}
+
+.crypto-grid {
+  width: 35vw;
+  min-width: 500px;
+  height: 35vw;
+  min-height: 500px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.crypto-grid-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #a7a7a7;
+}
+
+.crypto-grid-item h3 {
+  margin: 0;
+  padding: 0;
+}
+
+.current {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.current b {
+  font-size: 2.5rem;
+}
+
+.feeling {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.feeling b {
+  font-size: 5rem;
+}
+
+.history {
+  grid-column: span 2;
+  grid-row: 2;
+}

@@ -1,0 +1,12 @@
+.env
+docs
+kafka-*-data
+
+**/node_modules
+.vagrant
+node-token
+*.tar
+
+config-vagrant/k3s.yaml
+
+Kick Off Big Data.odt

@@ -1,0 +1,6 @@
+services:
+  scrapper:
+    container_name: scrapper-standalone
+    build: .
+    ports:
+      - "8080:8080"

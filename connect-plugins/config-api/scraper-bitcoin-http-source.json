@@ -1,0 +1,17 @@
+{
+  "name": "scraper-bitcoin-http-source",
+  "config": {
+    "connector.class": "io.confluent.connect.http.HttpSourceConnector",
+    "url": "http://scraper:8080/scrap?crypto=btc",
+    "http.method": "GET",
+    "request.interval.ms": "120000",
+    "batch.max.size": "10",
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false",
+    "topic.name.pattern": "news-topic",
+    "confluent.topic.bootstrap.servers": "kafka-1:9092,kafka-2:9093,kafka-3:9094",
+    "http.offset.mode": "SIMPLE_INCREMENTING",
+    "http.initial.offset": 0
+  }
+}

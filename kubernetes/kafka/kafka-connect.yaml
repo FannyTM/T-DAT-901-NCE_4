@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka-connect
+spec:
+  serviceName: "kafka-connect"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-connect
+  template:
+    metadata:
+      labels:
+        app: kafka-connect
+    spec:
+      nodeSelector:
+        environment: master
+      containers:
+      - name: kafka-connect
+        image: confluentinc/cp-kafka-connect:7.7.1
+        imagePullPolicy: Never
+        command: ["/bin/sh", "-c", "
+          /etc/confluent/docker/run & \
+          until curl -s http://localhost:8083/connectors; do \
+            sleep 5; \
+          done && \
+          curl -X POST -H 'Content-Type: application/json' --data @/etc/kafka-connect/jars/config-api/binance-http-source.json http://localhost:8083/connectors && \
+          curl -X POST -H 'Content-Type: application/json' --data @/etc/kafka-connect/jars/config-api/coingecko-http-source.json http://localhost:8083/connectors && \
+          curl -X POST -H 'Content-Type: application/json' --data @/etc/kafka-connect/jars/config-api/scraper-bitcoin-http-source.json http://localhost:8083/connectors && \
+          curl -X POST -H 'Content-Type: application/json' --data @/etc/kafka-connect/jars/config-api/scraper-ethereum-http-source.json http://localhost:8083/connectors && \
+          wait
+        "]
+        ports:
+        - containerPort: 8083
+          name: kafka-connect
+        volumeMounts:
+        - name: connect-plugins-volume
+          mountPath: /etc/kafka-connect/jars
+        env:
+        - name: CONNECT_BOOTSTRAP_SERVERS
+          value: "kafka-1:9092,kafka-2:9093,kafka-3:9094"
+        - name: CONNECT_REST_PORT
+          value: "8083"
+        - name: CONNECT_GROUP_ID
+          value: "connect-cluster"
+        - name: CONNECT_CONFIG_STORAGE_TOPIC
+          value: "connect-configs"
+        - name: CONNECT_OFFSET_STORAGE_TOPIC
+          value: "connect-offsets"
+        - name: CONNECT_STATUS_STORAGE_TOPIC
+          value: "connect-status"
+        - name: CONNECT_KEY_CONVERTER
+          value: "org.apache.kafka.connect.json.JsonConverter"
+        - name: CONNECT_VALUE_CONVERTER
+          value: "org.apache.kafka.connect.json.JsonConverter"
+        - name: CONNECT_PLUGIN_PATH
+          value: "/usr/share/java,/etc/kafka-connect/jars"
+        - name: CONNECT_REST_ADVERTISED_HOST_NAME
+          value: "kafka-connect-0.kafka-connect.default.svc.cluster.local"
+      volumes:
+      - name: connect-plugins-volume
+        hostPath:
+          path: /vagrant/connect-plugins
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-connect
+spec:
+  ports:
+    - port: 8083
+      targetPort: 8083
+  type: ClusterIP
+  selector:
+    app: kafka-connect
